@@ -1,0 +1,2843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zero Waste System - Circular Economy Platform</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass {
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+        
+        .hover-scale:hover {
+            transform: scale(1.05);
+        }
+        
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: inherit;
+            z-index: 10;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #ffffff20;
+            border-top: 4px solid #4ECDC4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .notification-enter {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        
+        .notification-show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-cyan-900 relative overflow-x-hidden">
+
+    <canvas id="backgroundCanvas" class="fixed inset-0 pointer-events-none z-0" style="opacity: 0.08;"></canvas>
+
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 glass bg-white/10 border-b border-cyan-500/20">
+        <div class="container mx-auto px-6 py-4 flex items-center justify-between">
+            <!-- Logo -->
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-4">
+                    <!-- Logo placeholder -->
+                    <div class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden">
+                        <img src="logo.jpg" alt="Zero Waste Logo" class="w-full h-full object-cover">
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-teal-400 bg-clip-text text-transparent">
+                        ZERO WASTE
+                    </h1>
+                    <p class="text-cyan-300/70 text-sm">Circular Economy Platform</p>
+                </div>
+            </div>
+            
+            <!-- Auth/User Section -->
+            <div class="flex items-center space-x-6">
+                <div id="authButtons" class="flex items-center space-x-3">
+                    <button onclick="showLoginModal()" class="px-4 py-2 text-white hover:text-cyan-300 transition-all duration-300">
+                        Login
+                    </button>
+                    <button onclick="showRegisterModal()" class="px-6 py-2 bg-gradient-to-r from-cyan-500 to-teal-500 text-white rounded-lg hover:from-cyan-400 hover:to-teal-400 transition-all duration-300 transform hover:scale-105">
+                        Register
+                    </button>
+                </div>
+                
+                <!-- User Profile (Hidden by default) -->
+                <div id="userProfile" class="flex items-center space-x-3" style="display: none;">
+                    <div class="flex items-center space-x-3 bg-white/10 rounded-lg px-4 py-2 glass">
+                        <div class="w-8 h-8 bg-gradient-to-r from-cyan-400 to-teal-400 rounded-full flex items-center justify-center text-white font-bold text-sm" id="userAvatar">
+                            U
+                        </div>
+                        <div>
+                            <div class="text-white font-semibold text-sm" id="userName">User Name</div>
+                            <div class="text-cyan-300/70 text-xs" id="userStatus">Active</div>
+                        </div>
+                    </div>
+                    <button onclick="logout()" class="px-4 py-2 text-red-400 hover:text-red-300 transition-all duration-300 text-sm">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 glass" style="display: none;">
+        <div class="bg-gradient-to-br from-white/20 to-white/10 glass rounded-3xl p-8 max-w-md mx-4 border border-white/20">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="authModalTitle" class="text-2xl font-bold text-white">Register</h3>
+                <button onclick="closeAuthModal()" class="text-white/60 hover:text-white text-2xl font-bold">×</button>
+            </div>
+            <div id="authModalContent">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="pt-24 pb-12 px-6 relative z-10">
+        <div class="container mx-auto max-w-7xl">
+            
+            <!-- Hero Section -->
+            <div class="text-center mb-12 relative">
+                <div class="absolute inset-0 bg-gradient-to-r from-cyan-500/10 to-teal-500/10 blur-3xl rounded-full"></div>
+                <h1 class="text-5xl md:text-7xl font-bold mb-6 bg-gradient-to-r from-cyan-400 via-teal-400 to-green-400 bg-clip-text text-transparent animate-pulse relative">
+                    ZERO WASTE
+                </h1>
+                <p class="text-xl text-cyan-100/80 max-w-3xl mx-auto leading-relaxed">
+                    AI-Powered Circular Economy Platform • Transform Every Waste into Valuable Resources
+                </p>
+                <div class="mt-8 flex flex-wrap justify-center gap-4">
+                    <div class="px-6 py-3 bg-gradient-to-r from-cyan-500/20 to-teal-500/20 rounded-full text-cyan-300 glass">
+                        12+ Waste Categories
+                    </div>
+                    <div class="px-6 py-3 bg-gradient-to-r from-green-500/20 to-emerald-500/20 rounded-full text-green-300 glass">
+                        Real-time AI Analysis
+                    </div>
+                    <div class="px-6 py-3 bg-gradient-to-r from-purple-500/20 to-pink-500/20 rounded-full text-purple-300 glass">
+                        B2B Marketplace
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="flex flex-wrap justify-center mb-8 gap-4" id="navTabs">
+                <button data-tab="ai-detection" class="tab-button px-6 py-3 rounded-xl font-semibold transition-all duration-300 glass bg-cyan-500/30 text-cyan-300 scale-105 shadow-lg">
+                    🤖 AI Detection
+                </button>
+                <button data-tab="marketplace" class="tab-button px-6 py-3 rounded-xl font-semibold transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20">
+                    🛒 Marketplace
+                </button>
+                <button data-tab="companies" class="tab-button px-6 py-3 rounded-xl font-semibold transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20">
+                    🏭 Companies
+                </button>
+                <button data-tab="market-data" class="tab-button px-6 py-3 rounded-xl font-semibold transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20">
+                    📊 Market Data
+                </button>
+                <button data-tab="sustainability" class="tab-button px-6 py-3 rounded-xl font-semibold transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20">
+                    🌱 Impact
+                </button>
+                <button data-tab="investors" class="tab-button px-6 py-3 rounded-xl font-semibold transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20">
+                    💰 Investors
+                </button>
+                <button data-tab="live-market" class="tab-button px-6 py-3 rounded-xl font-semibold transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20">
+                    📈 Live Market
+                </button>
+            </div>
+
+            <!-- Tab Contents -->
+            <div id="tabContents">
+                <!-- AI Detection Tab -->
+                <div id="ai-detection" class="tab-content glass bg-white/10 rounded-3xl p-8 border border-cyan-500/20 shadow-2xl">
+                    <h2 class="text-3xl font-bold text-white mb-8 text-center">
+                        🤖 AI-Powered Waste Detection & Analysis
+                    </h2>
+                    
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <div class="space-y-6">
+                            <!-- Upload Area -->
+                            <div id="uploadArea" class="border-3 border-dashed border-cyan-400/50 rounded-2xl p-12 text-center cursor-pointer hover:border-cyan-400 hover:bg-cyan-500/5 transition-all duration-300 relative" 
+                                 onclick="document.getElementById('fileInput').click()">
+                                <div class="text-6xl mb-4">📸</div>
+                                <h3 class="text-2xl font-bold text-cyan-300 mb-2">Upload Waste Image</h3>
+                                <p class="text-cyan-100/60">AI analysis in real-time using Gemini Vision</p>
+                                <input type="file" id="fileInput" accept="image/*" class="hidden">
+                                
+                                <!-- Loading Overlay -->
+                                <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+                                    <div class="text-center text-white">
+                                        <div class="spinner mx-auto mb-4"></div>
+                                        <p class="text-lg font-semibold">Analyzing with AI...</p>
+                                        <p class="text-sm text-white/70">Please wait while we detect the waste type</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Image Preview -->
+                            <div id="imagePreview" class="hidden">
+                                <img id="previewImage" class="w-full rounded-2xl shadow-lg max-h-64 object-cover" alt="Uploaded waste image">
+                            </div>
+
+                            <!-- Detection Status -->
+                            <div id="detectionStatus" class="hidden bg-gradient-to-r from-blue-500/20 to-purple-500/20 rounded-2xl p-4 glass">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-4 h-4 bg-blue-400 rounded-full animate-pulse"></div>
+                                    <span class="text-blue-300 font-semibold">AI Detection Complete</span>
+                                </div>
+                                <p id="detectionResult" class="text-white mt-2 text-lg font-bold"></p>
+                            </div>
+
+                            <!-- Manual Waste Selector -->
+                            <div class="bg-white/5 rounded-2xl p-4 glass">
+                                <h4 class="text-lg font-bold text-white mb-4">Manual Override (Optional)</h4>
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="wasteSelector">
+                                    <!-- Dynamic waste type buttons -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Analysis Results -->
+                        <div id="analysisResults" class="space-y-6" style="display: none;">
+                            <!-- Dynamic analysis results -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NEW Marketplace Tab -->
+                <div id="marketplace" class="tab-content glass bg-white/10 rounded-3xl p-8 border border-purple-500/20 shadow-2xl" style="display: none;">
+                    <h2 class="text-3xl font-bold text-white mb-8 text-center">
+                        🛒 Waste Material Marketplace
+                    </h2>
+
+                    <!-- Marketplace Navigation -->
+                    <div class="flex justify-center mb-8">
+                        <div class="flex bg-white/10 rounded-xl p-1 glass">
+                            <button onclick="switchMarketplaceView('buy')" id="buyTab" class="px-6 py-2 rounded-lg font-semibold transition-all duration-300 bg-purple-500/30 text-purple-300">
+                                Buy Materials
+                            </button>
+                            <button onclick="switchMarketplaceView('sell')" id="sellTab" class="px-6 py-2 rounded-lg font-semibold transition-all duration-300 text-white/70">
+                                Sell Materials
+                            </button>
+                            <button onclick="switchMarketplaceView('listings')" id="listingsTab" class="px-6 py-2 rounded-lg font-semibold transition-all duration-300 text-white/70">
+                                All Listings
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Buy Materials View -->
+                    <div id="buyView" class="marketplace-view">
+                        <div class="grid lg:grid-cols-2 gap-8">
+                            <!-- Buy Request Form -->
+                            <div class="bg-gradient-to-br from-blue-500/10 to-cyan-500/10 rounded-2xl p-6 glass">
+                                <h3 class="text-xl font-bold text-cyan-300 mb-6">Submit Buy Request</h3>
+                                
+                                <form id="buyForm" class="space-y-4">
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <input 
+                                            type="text" 
+                                            id="buyCompanyName"
+                                            name="buyCompanyName"
+                                            placeholder="Company/Individual Name" 
+                                            class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none"
+                                        />
+                                        <input 
+                                            type="email" 
+                                            id="buyEmail"
+                                            name="buyEmail"
+                                            placeholder="Email Address" 
+                                            class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none"
+                                        />
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <select id="buyWasteType" name="buyWasteType" class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:border-cyan-400 focus:outline-none">
+                                            <option value="">Select Material Type</option>
+                                            <option value="plastic">Plastic Waste</option>
+                                            <option value="metal">Metal Scrap</option>
+                                            <option value="electronic">E-Waste</option>
+                                            <option value="paper">Paper Waste</option>
+                                            <option value="textile">Textile Waste</option>
+                                            <option value="glass">Glass Waste</option>
+                                            <option value="organic">Organic Waste</option>
+                                            <option value="rubber">Rubber Waste</option>
+                                            <option value="construction">Construction Waste</option>
+                                            <option value="chemical">Chemical Waste</option>
+                                        </select>
+                                        <input 
+                                            type="number" 
+                                            id="buyQuantity"
+                                            name="buyQuantity"
+                                            placeholder="Quantity (kg/tonnes)" 
+                                            class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none"
+                                        />
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <input 
+                                            type="number" 
+                                            id="buyBudget"
+                                            name="buyBudget"
+                                            placeholder="Budget (₹ per unit)" 
+                                            class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none"
+                                        />
+                                        <input 
+                                            type="text" 
+                                            id="buyLocation"
+                                            name="buyLocation"
+                                            placeholder="Preferred Location" 
+                                            class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none"
+                                        />
+                                    </div>
+
+                                    <textarea 
+                                        id="buySpecifications"
+                                        name="buySpecifications"
+                                        rows="3" 
+                                        placeholder="Material specifications, quality requirements, delivery timeline..."
+                                        class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none"
+                                    ></textarea>
+
+                                    <button type="submit" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-lg font-semibold hover:from-cyan-400 hover:to-blue-400 transition-all duration-300 transform hover:scale-105">
+                                        Submit Buy Request
+                                    </button>
+                                </form>
+
+                                <!-- Saved Buy Requests -->
+                                <div id="savedBuyRequests" class="mt-6">
+                                    <h4 class="text-lg font-bold text-cyan-300 mb-4">Your Buy Requests</h4>
+                                    <div id="buyRequestsList" class="space-y-3">
+                                        <!-- Dynamic content -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Available Sell Listings for Buyers -->
+                            <div class="bg-gradient-to-br from-green-500/10 to-emerald-500/10 rounded-2xl p-6 glass">
+                                <h3 class="text-xl font-bold text-green-300 mb-6">Available Materials</h3>
+                                <div id="availableMaterials" class="space-y-4 max-h-96 overflow-y-auto">
+                                    <!-- Dynamic sell listings -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sell Materials View -->
+                    <div id="sellView" class="marketplace-view" style="display: none;">
+                        <div class="grid lg:grid-cols-2 gap-8">
+                            <!-- Sell Offer Form -->
+                            <div class="bg-gradient-to-br from-green-500/10 to-emerald-500/10 rounded-2xl p-6 glass">
+                                <h3 class="text-xl font-bold text-green-300 mb-6">List Material for Sale</h3>
+                                
+                                <form id="sellForm" class="space-y-4">
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <input 
+                                            type="text" 
+                                            id="sellCompanyName"
+                                            name="sellCompanyName"
+                                            placeholder="Company/Individual Name" 
+                                            class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-green-400 focus:outline-none"
+                                        />
+                                        <input 
+                                            type="email" 
+                                            id="sellEmail"
+                                            name="sellEmail"
+                                            placeholder="Email Address" 
+                                            class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-green-400 focus:outline-none"
+                                        />
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <select id="sellWasteType" name="sellWasteType" class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:border-green-400 focus:outline-none">
+                                            <option value="">Select Material Type</option>
+                                            <option value="plastic">Plastic Waste</option>
+                                            <option value="metal">Metal Scrap</option>
+                                            <option value="electronic">E-Waste</option>
+                                            <option value="paper">Paper Waste</option>
+                                            <option value="textile">Textile Waste</option>
+                                            <option value="glass">Glass Waste</option>
+                                            <option value="organic">Organic Waste</option>
+                                            <option value="rubber">Rubber Waste</option>
+                                            <option value="construction">Construction Waste</option>
+                                            <option value="chemical">Chemical Waste</option>
+                                        </select>
+                                        <input 
+                                            type="number" 
+                                            id="sellQuantity"
+                                            name="sellQuantity"
+                                            placeholder="Available Quantity" 
+                                            class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-green-400 focus:outline-none"
+                                        />
+                                    </div>
+
+                                    <div class="grid grid-cols-3 gap-4">
+                                        <input 
+                                            type="number" 
+                                            id="sellPrice"
+                                            name="sellPrice"
+                                            placeholder="Price (₹ per unit)" 
+                                            class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-green-400 focus:outline-none"
+                                        />
+                                        <input 
+                                            type="text" 
+                                            id="sellLocation"
+                                            name="sellLocation"
+                                            placeholder="Location" 
+                                            class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-green-400 focus:outline-none"
+                                        />
+                                        <select id="sellQuality" name="sellQuality" class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:border-green-400 focus:outline-none">
+                                            <option value="">Quality Grade</option>
+                                            <option value="premium">Premium</option>
+                                            <option value="high">High Grade</option>
+                                            <option value="medium">Medium Grade</option>
+                                            <option value="low">Low Grade</option>
+                                        </select>
+                                    </div>
+
+                                    <textarea 
+                                        id="sellDescription"
+                                        name="sellDescription"
+                                        rows="3" 
+                                        placeholder="Material description, quality details, processing method, availability timeline..."
+                                        class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-green-400 focus:outline-none"
+                                    ></textarea>
+
+                                    <button type="submit" class="w-full py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg font-semibold hover:from-green-400 hover:to-emerald-400 transition-all duration-300 transform hover:scale-105">
+                                        List Material for Sale
+                                    </button>
+                                </form>
+
+                                <!-- Saved Sell Listings -->
+                                <div id="savedSellListings" class="mt-6">
+                                    <h4 class="text-lg font-bold text-green-300 mb-4">Your Sell Listings</h4>
+                                    <div id="sellListingsList" class="space-y-3">
+                                        <!-- Dynamic content -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Buy Requests for Sellers -->
+                            <div class="bg-gradient-to-br from-blue-500/10 to-cyan-500/10 rounded-2xl p-6 glass">
+                                <h3 class="text-xl font-bold text-cyan-300 mb-6">Active Buy Requests</h3>
+                                <div id="activeBuyRequests" class="space-y-4 max-h-96 overflow-y-auto">
+                                    <!-- Dynamic buy requests -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- All Listings View -->
+                    <div id="listingsView" class="marketplace-view" style="display: none;">
+                        <div class="grid lg:grid-cols-2 gap-8">
+                            <!-- All Buy Requests -->
+                            <div class="bg-gradient-to-br from-blue-500/10 to-cyan-500/10 rounded-2xl p-6 glass">
+                                <h3 class="text-xl font-bold text-cyan-300 mb-6">🔍 All Buy Requests</h3>
+                                <div id="allBuyRequests" class="space-y-4 max-h-96 overflow-y-auto">
+                                    <!-- Dynamic content -->
+                                </div>
+                            </div>
+
+                            <!-- All Sell Listings -->
+                            <div class="bg-gradient-to-br from-green-500/10 to-emerald-500/10 rounded-2xl p-6 glass">
+                                <h3 class="text-xl font-bold text-green-300 mb-6">📦 All Sell Listings</h3>
+                                <div id="allSellListings" class="space-y-4 max-h-96 overflow-y-auto">
+                                    <!-- Dynamic content -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Marketplace Statistics -->
+                        <div class="mt-8 bg-gradient-to-r from-purple-500/10 to-pink-500/10 rounded-2xl p-6 glass">
+                            <h3 class="text-xl font-bold text-purple-300 mb-4">📊 Marketplace Statistics</h3>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold text-white" id="totalBuyRequests">0</div>
+                                    <div class="text-sm text-purple-300/70">Buy Requests</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold text-white" id="totalSellListings">0</div>
+                                    <div class="text-sm text-purple-300/70">Sell Listings</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold text-green-400" id="totalMatches">0</div>
+                                    <div class="text-sm text-purple-300/70">Potential Matches</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold text-yellow-400" id="activeUsers">0</div>
+                                    <div class="text-sm text-purple-300/70">Active Users</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Companies Tab -->
+                <div id="companies" class="tab-content glass bg-white/10 rounded-3xl p-8 border border-blue-500/20 shadow-2xl" style="display: none;">
+                    <h2 class="text-3xl font-bold text-white mb-8 text-center">
+                        🏭 Industry Partners & Companies
+                    </h2>
+                    <div id="companiesGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+                        <!-- Dynamic company cards -->
+                    </div>
+                    
+                    <!-- Company Revenue Chart -->
+                    <div class="bg-white/10 rounded-2xl p-6 glass">
+                        <h3 class="text-xl font-bold text-white mb-4">Company Revenue Comparison</h3>
+                        <canvas id="companyRevenueChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Market Data Tab -->
+                <div id="market-data" class="tab-content glass bg-white/10 rounded-3xl p-8 border border-green-500/20 shadow-2xl" style="display: none;">
+                    <h2 class="text-3xl font-bold text-white mb-8 text-center">
+                        📊 Live Market Analytics & Trends
+                    </h2>
+                    
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <!-- Market Statistics -->
+                        <div class="space-y-6">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-gradient-to-br from-red-500 to-pink-500 bg-opacity-20 rounded-2xl p-6 text-center glass hover-scale transition-transform duration-300">
+                                    <div class="text-2xl font-bold text-white mb-2">₹27.9B</div>
+                                    <div class="text-sm text-white/70 mb-2">Market Size</div>
+                                    <div class="text-xs text-green-400 font-semibold">+18.5%</div>
+                                </div>
+                                <div class="bg-gradient-to-br from-cyan-500 to-teal-500 bg-opacity-20 rounded-2xl p-6 text-center glass hover-scale transition-transform duration-300">
+                                    <div class="text-2xl font-bold text-white mb-2">340M T</div>
+                                    <div class="text-sm text-white/70 mb-2">Processing</div>
+                                    <div class="text-xs text-green-400 font-semibold">+12.3%</div>
+                                </div>
+                                <div class="bg-gradient-to-br from-blue-500 to-purple-500 bg-opacity-20 rounded-2xl p-6 text-center glass hover-scale transition-transform duration-300">
+                                    <div class="text-2xl font-bold text-white mb-2">43%</div>
+                                    <div class="text-sm text-white/70 mb-2">Recycling Rate</div>
+                                    <div class="text-xs text-green-400 font-semibold">+8.7%</div>
+                                </div>
+                                <div class="bg-gradient-to-br from-green-500 to-emerald-500 bg-opacity-20 rounded-2xl p-6 text-center glass hover-scale transition-transform duration-300">
+                                    <div class="text-2xl font-bold text-white mb-2">18.5%</div>
+                                    <div class="text-sm text-white/70 mb-2">Growth Rate</div>
+                                    <div class="text-xs text-green-400 font-semibold">+2.1%</div>
+                                </div>
+                            </div>
+
+                            <!-- Market Growth Chart -->
+                            <div class="bg-white/10 rounded-2xl p-6 glass">
+                                <h3 class="text-lg font-bold text-white mb-4">Market Growth Trend</h3>
+                                <canvas id="marketGrowthChart" width="400" height="250"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Waste Distribution and City Performance -->
+                        <div class="space-y-6">
+                            <div class="bg-white/10 rounded-2xl p-6 glass">
+                                <h3 class="text-lg font-bold text-white mb-4">Waste Distribution by Type</h3>
+                                <canvas id="wasteDistributionChart" width="400" height="300"></canvas>
+                            </div>
+
+                            <!-- Top Performing Cities -->
+                            <div class="bg-white/10 rounded-2xl p-6 glass">
+                                <h3 class="text-lg font-bold text-white mb-4">Top Performing Cities</h3>
+                                <div class="space-y-3" id="cityPerformance">
+                                    <!-- Dynamic city performance data -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sustainability Tab -->
+                <div id="sustainability" class="tab-content glass bg-white/10 rounded-3xl p-8 border border-emerald-500/20 shadow-2xl" style="display: none;">
+                    <h2 class="text-3xl font-bold text-white mb-8 text-center">
+                        🌱 Environmental Impact & Sustainability
+                    </h2>
+
+                    <!-- Impact Statistics -->
+                    <div class="grid md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-gradient-to-br from-green-500 to-emerald-600 bg-opacity-20 rounded-2xl p-6 text-center glass hover-scale transition-transform duration-300">
+                            <div class="text-4xl mb-3">🌍</div>
+                            <div class="text-3xl font-bold text-white mb-2">2.5M Tonnes</div>
+                            <div class="text-white/70">CO₂ Emissions Saved</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-blue-500 to-cyan-600 bg-opacity-20 rounded-2xl p-6 text-center glass hover-scale transition-transform duration-300">
+                            <div class="text-4xl mb-3">💧</div>
+                            <div class="text-3xl font-bold text-white mb-2">1.2B Liters</div>
+                            <div class="text-white/70">Water Conserved</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-yellow-500 to-orange-600 bg-opacity-20 rounded-2xl p-6 text-center glass hover-scale transition-transform duration-300">
+                            <div class="text-4xl mb-3">⚡</div>
+                            <div class="text-3xl font-bold text-white mb-2">85%</div>
+                            <div class="text-white/70">Energy Recovery Rate</div>
+                        </div>
+                    </div>
+
+                    <!-- Carbon Footprint Reduction -->
+                    <div class="bg-gradient-to-r from-green-500/10 to-emerald-500/10 rounded-2xl p-8 mb-8 glass">
+                        <h3 class="text-2xl font-bold text-green-300 mb-4">Carbon Footprint Reduction Journey</h3>
+                        <p class="text-green-100/80 text-lg mb-6">
+                            Through our AI-powered circular economy platform, we've enabled massive environmental impact reduction across industries.
+                        </p>
+                        <canvas id="carbonFootprintChart" width="400" height="300"></canvas>
+                    </div>
+
+                    <!-- UN SDG Goals -->
+                    <div class="bg-white/10 rounded-2xl p-6 glass">
+                        <h3 class="text-xl font-bold text-white mb-6">UN SDG Goals Alignment</h3>
+                        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4" id="sdgGoals">
+                            <!-- Dynamic SDG goals -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Investors Tab -->
+                <div id="investors" class="tab-content glass bg-white/10 rounded-3xl p-8 border border-purple-500/20 shadow-2xl" style="display: none;">
+                    <h2 class="text-3xl font-bold text-white mb-8 text-center">
+                        💰 Investment Opportunities & Portal
+                    </h2>
+
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <!-- Investment Proposal Form -->
+                        <div class="bg-gradient-to-br from-purple-500/10 to-blue-500/10 rounded-2xl p-6 glass">
+                            <h3 class="text-xl font-bold text-purple-300 mb-6">Submit Investment Proposal</h3>
+                            
+                            <form id="investorForm" class="space-y-4">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <input 
+                                        type="text" 
+                                        id="investorName"
+                                        name="investorName"
+                                        placeholder="Investor Name" 
+                                        class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-purple-400 focus:outline-none"
+                                    />
+                                    <input 
+                                        type="text" 
+                                        id="organization"
+                                        name="organization"
+                                        placeholder="Organization" 
+                                        class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-purple-400 focus:outline-none"
+                                    />
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-4">
+                                    <select id="investmentRange" name="investmentRange" class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:border-purple-400 focus:outline-none">
+                                        <option value="">Investment Range</option>
+                                        <option value="1-5">₹1-5 Crores</option>
+                                        <option value="5-25">₹5-25 Crores</option>
+                                        <option value="25-100">₹25-100 Crores</option>
+                                        <option value="100+">₹100+ Crores</option>
+                                    </select>
+                                    <select id="investmentType" name="investmentType" class="bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:border-purple-400 focus:outline-none">
+                                        <option value="">Investment Type</option>
+                                        <option value="equity">Equity</option>
+                                        <option value="debt">Debt</option>
+                                        <option value="hybrid">Hybrid</option>
+                                        <option value="grant">Grant</option>
+                                    </select>
+                                </div>
+
+                                <textarea 
+                                    id="requirements"
+                                    name="requirements"
+                                    rows="4" 
+                                    placeholder="Investment requirements, ESG criteria, timeline..."
+                                    class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-purple-400 focus:outline-none"
+                                ></textarea>
+
+                                <button type="submit" class="w-full py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg font-semibold hover:from-purple-400 hover:to-pink-400 transition-all duration-300 transform hover:scale-105">
+                                    Submit Proposal
+                                </button>
+                            </form>
+
+                            <!-- Saved Proposals -->
+                            <div id="savedProposals" class="mt-6">
+                                <h4 class="text-lg font-bold text-purple-300 mb-4">Your Submitted Proposals</h4>
+                                <div id="proposalsList" class="space-y-3">
+                                    <!-- Dynamic proposals -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Investment Opportunities -->
+                        <div class="space-y-6" id="investmentOpportunities">
+                            <!-- Dynamic investment opportunities -->
+                        </div>
+                    </div>
+
+                    <!-- Investment Performance Chart -->
+                    <div class="mt-12 bg-white/10 rounded-2xl p-6 glass">
+                        <h3 class="text-xl font-bold text-white mb-4">Investment Performance Trends</h3>
+                        <canvas id="investmentPerformanceChart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+
+                <!-- Live Market Tab -->
+                <div id="live-market" class="tab-content glass bg-white/10 rounded-3xl p-8 border border-blue-500/20 shadow-2xl" style="display: none;">
+                    <h2 class="text-3xl font-bold text-white mb-8 text-center">
+                        📈 Live Market Analytics
+                    </h2>
+                    
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <!-- Live Price Updates -->
+                        <div class="bg-gradient-to-br from-white/10 to-white/5 rounded-2xl p-6 glass">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-xl font-bold text-cyan-300">Live Price Updates</h3>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                                    <span class="text-green-400 text-sm font-semibold">LIVE</span>
+                                </div>
+                            </div>
+                            <div class="space-y-4" id="priceTicker">
+                                <!-- Dynamic price ticker -->
+                            </div>
+                        </div>
+
+                        <!-- Trading Volume Chart -->
+                        <div class="bg-gradient-to-br from-white/10 to-white/5 rounded-2xl p-6 glass">
+                            <h3 class="text-xl font-bold text-cyan-300 mb-4">Trading Volume (Real-time)</h3>
+                            <canvas id="tradingVolumeChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Market Status -->
+                    <div class="mt-8 bg-gradient-to-r from-green-500/10 to-cyan-500/10 rounded-2xl p-6 glass">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="text-lg font-bold text-green-300">Market Status</h4>
+                                <p class="text-green-300/70">All systems operational • Data streaming live</p>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <div class="text-center">
+                                    <div class="text-xl font-bold text-white" id="activeTraders">1,247</div>
+                                    <div class="text-xs text-white/60">Active Traders</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-xl font-bold text-white" id="dailyVolume">₹2.4Cr</div>
+                                    <div class="text-xs text-white/60">Daily Volume</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-xl font-bold text-green-400" id="marketTrend">+2.8%</div>
+                                    <div class="text-xs text-white/60">Market Trend</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Company Details -->
+    <div id="modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 glass" style="display: none;">
+        <div class="bg-gradient-to-br from-white/20 to-white/10 glass rounded-3xl p-8 max-w-2xl mx-4 border border-white/20">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="modalTitle" class="text-2xl font-bold text-white">Company Details</h3>
+                <button onclick="closeModal()" class="text-white/60 hover:text-white text-2xl font-bold">×</button>
+            </div>
+            <div id="modalContent">
+                <!-- Dynamic modal content -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Gemini API Configuration
+        const API_KEY = "AIzaSyAagfstFuYilkNiRDPNLhWPPvdoyQPBH3c";
+        const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`;
+        
+        // AI Detection variables
+        let base64Image = null;
+        let mimeType = null;
+
+        // Waste types data
+        const wasteTypes = {
+            plastic: {
+                name: 'Plastic Waste',
+                composition: { 'PET': 35, 'HDPE': 25, 'PP': 20, 'LDPE': 15, 'Other': 5 },
+                value: '₹45/kg',
+                quality: 'High Grade',
+                priceHistory: [35, 38, 42, 45, 48, 45, 47],
+                processing: 'Mechanical Recycling',
+                applications: ['Bottles', 'Containers', 'Textiles'],
+                co2Saved: 2.1
+            },
+            metal: {
+                name: 'Metal Scrap',
+                composition: { 'Steel': 60, 'Aluminum': 25, 'Copper': 10, 'Brass': 5 },
+                value: '₹42,000/tonne',
+                quality: 'Premium',
+                priceHistory: [38000, 40000, 41500, 42000, 43500, 42000, 44000],
+                processing: 'Smelting & Refining',
+                applications: ['Construction', 'Automotive', 'Electronics'],
+                co2Saved: 4.5
+            },
+            electronic: {
+                name: 'E-Waste',
+                composition: { 'Metals': 45, 'Plastics': 25, 'Glass': 15, 'Rare Earth': 15 },
+                value: '₹3,500/tonne',
+                quality: 'Grade A',
+                priceHistory: [3000, 3200, 3400, 3500, 3800, 3500, 3700],
+                processing: 'Component Recovery',
+                applications: ['New Electronics', 'Precious Metals', 'Rare Earth'],
+                co2Saved: 3.2
+            },
+            textile: {
+                name: 'Textile Waste',
+                composition: { 'Cotton': 50, 'Polyester': 30, 'Wool': 15, 'Other': 5 },
+                value: '₹15/kg',
+                quality: 'Grade B',
+                priceHistory: [12, 13, 14, 15, 16, 15, 17],
+                processing: 'Fiber Recovery',
+                applications: ['New Textiles', 'Insulation', 'Automotive Parts'],
+                co2Saved: 1.8
+            },
+            organic: {
+                name: 'Organic Waste',
+                composition: { 'Food Scraps': 70, 'Garden Waste': 20, 'Paper': 10 },
+                value: '₹8/kg',
+                quality: 'Grade A',
+                priceHistory: [6, 7, 7.5, 8, 8.5, 8, 9],
+                processing: 'Composting/Biogas',
+                applications: ['Fertilizer', 'Biogas', 'Soil Amendment'],
+                co2Saved: 2.5
+            },
+            paper: {
+                name: 'Paper Waste',
+                composition: { 'Cardboard': 40, 'Office Paper': 35, 'Newspaper': 20, 'Mixed': 5 },
+                value: '₹12/kg',
+                quality: 'Grade A',
+                priceHistory: [10, 11, 11.5, 12, 12.5, 12, 13],
+                processing: 'Pulping',
+                applications: ['New Paper', 'Packaging', 'Insulation'],
+                co2Saved: 1.5
+            },
+            glass: {
+                name: 'Glass Waste',
+                composition: { 'Clear Glass': 60, 'Brown Glass': 25, 'Green Glass': 15 },
+                value: '₹5/kg',
+                quality: 'Premium',
+                priceHistory: [4, 4.5, 4.8, 5, 5.2, 5, 5.5],
+                processing: 'Melting & Reforming',
+                applications: ['New Glass', 'Fiberglass', 'Abrasives'],
+                co2Saved: 0.8
+            },
+            rubber: {
+                name: 'Rubber Waste',
+                composition: { 'Natural Rubber': 40, 'Synthetic Rubber': 50, 'Carbon Black': 10 },
+                value: '₹18/kg',
+                quality: 'Grade B',
+                priceHistory: [15, 16, 17, 18, 19, 18, 20],
+                processing: 'Devulcanization',
+                applications: ['New Tires', 'Playground Surfaces', 'Asphalt'],
+                co2Saved: 2.0
+            },
+            construction: {
+                name: 'Construction Waste',
+                composition: { 'Concrete': 50, 'Brick': 25, 'Wood': 15, 'Metal': 10 },
+                value: '₹25/tonne',
+                quality: 'Grade B',
+                priceHistory: [20, 22, 24, 25, 27, 25, 28],
+                processing: 'Crushing & Sorting',
+                applications: ['Aggregate', 'Fill Material', 'Road Base'],
+                co2Saved: 1.2
+            },
+            medical: {
+                name: 'Medical Waste',
+                composition: { 'Plastics': 60, 'Metals': 20, 'Glass': 15, 'Others': 5 },
+                value: '₹85/kg',
+                quality: 'Special Handling',
+                priceHistory: [80, 82, 84, 85, 87, 85, 90],
+                processing: 'Sterilization & Recovery',
+                applications: ['Energy Recovery', 'Metal Recovery', 'Safe Disposal'],
+                co2Saved: 3.8
+            },
+            agricultural: {
+                name: 'Agricultural Waste',
+                composition: { 'Crop Residue': 70, 'Animal Waste': 20, 'Packaging': 10 },
+                value: '₹6/kg',
+                quality: 'Grade A',
+                priceHistory: [4, 5, 5.5, 6, 6.5, 6, 7],
+                processing: 'Biomass Conversion',
+                applications: ['Biofuel', 'Fertilizer', 'Animal Feed'],
+                co2Saved: 2.8
+            },
+            chemical: {
+                name: 'Chemical Waste',
+                composition: { 'Solvents': 40, 'Acids': 30, 'Bases': 20, 'Others': 10 },
+                value: '₹120/kg',
+                quality: 'Hazardous',
+                priceHistory: [110, 115, 118, 120, 125, 120, 128],
+                processing: 'Chemical Recovery',
+                applications: ['Solvent Recovery', 'Neutralization', 'Energy Recovery'],
+                co2Saved: 4.2
+            }
+        };
+
+        // Global variables
+        let activeTab = 'ai-detection';
+        let selectedWaste = '';
+        let currentDetectedWaste = '';
+        let activeMarketplaceView = 'buy';
+
+        // Chart instances
+        let companyRevenueChart, marketGrowthChart, wasteDistributionChart, 
+            carbonFootprintChart, investmentPerformanceChart, volumeChart;
+
+        // Marketplace data storage
+        let marketplaceData = {
+            buyRequests: [],
+            sellListings: []
+        };
+
+        // Companies data
+        const companies = [
+            {
+                name: 'Tata Steel Limited',
+                logo: 'TATA',
+                type: 'Steel Manufacturing',
+                revenue: '₹2,19,333 Cr',
+                sustainability: 8.5,
+                wasteTypes: ['metal', 'construction'],
+                location: 'Jamshedpur',
+                employees: '65,000+',
+                established: 1907,
+                color: 'from-blue-600 to-blue-800'
+            },
+            {
+                name: 'Reliance Industries',
+                logo: 'RIL',
+                type: 'Petrochemicals',
+                revenue: '₹7,92,756 Cr',
+                sustainability: 7.8,
+                wasteTypes: ['plastic', 'chemical'],
+                location: 'Mumbai',
+                employees: '195,000+',
+                established: 1973,
+                color: 'from-red-600 to-red-800'
+            },
+            {
+                name: 'ITC Limited',
+                logo: 'ITC',
+                type: 'Diversified',
+                revenue: '₹67,293 Cr',
+                sustainability: 8.9,
+                wasteTypes: ['paper', 'organic'],
+                location: 'Kolkata',
+                employees: '25,000+',
+                established: 1910,
+                color: 'from-green-600 to-green-800'
+            },
+            {
+                name: 'Attero Recycling',
+                logo: 'ATR',
+                type: 'E-waste Recycling',
+                revenue: '₹450 Cr',
+                sustainability: 9.5,
+                wasteTypes: ['electronic'],
+                location: 'Noida',
+                employees: '2,000+',
+                established: 2007,
+                color: 'from-purple-600 to-purple-800'
+            },
+            {
+                name: 'Hindustan Unilever',
+                logo: 'HUL',
+                type: 'FMCG',
+                revenue: '₹52,667 Cr',
+                sustainability: 8.4,
+                wasteTypes: ['plastic', 'organic'],
+                location: 'Mumbai',
+                employees: '18,000+',
+                established: 1933,
+                color: 'from-cyan-600 to-cyan-800'
+            },
+            {
+                name: 'Apollo Hospitals',
+                logo: 'APL',
+                type: 'Healthcare',
+                revenue: '₹16,670 Cr',
+                sustainability: 8.7,
+                wasteTypes: ['medical'],
+                location: 'Chennai',
+                employees: '70,000+',
+                established: 1983,
+                color: 'from-orange-600 to-orange-800'
+            }
+        ];
+
+        // Investment projects data
+        const investmentProjects = [
+            {
+                name: 'Waste-to-Energy Plant',
+                location: 'Gujarat',
+                investment: '₹150 Cr',
+                roi: '22% p.a.',
+                capacity: '50 MW',
+                type: 'Energy',
+                icon: '⚡'
+            },
+            {
+                name: 'Plastic Recycling Hub',
+                location: 'Maharashtra',
+                investment: '₹50 Cr',
+                roi: '28% p.a.',
+                capacity: '500 TPD',
+                type: 'Recycling',
+                icon: '♻️'
+            },
+            {
+                name: 'E-Waste Processing',
+                location: 'Karnataka',
+                investment: '₹75 Cr',
+                roi: '25% p.a.',
+                capacity: '100 TPD',
+                type: 'Technology',
+                icon: '📱'
+            }
+        ];
+
+        // Market and other data
+        const marketData = [
+            { year: '2020', value: 185 },
+            { year: '2021', value: 212 },
+            { year: '2022', value: 231 },
+            { year: '2023', value: 256 },
+            { year: '2024', value: 279 }
+        ];
+
+        const wasteDistributionData = [
+            { name: 'Organic', value: 30, color: '#4ECDC4' },
+            { name: 'Plastic', value: 25, color: '#FF6B6B' },
+            { name: 'Paper', value: 17, color: '#45B7D1' },
+            { name: 'Metal', value: 15, color: '#96CEB4' },
+            { name: 'Glass', value: 8, color: '#FFEAA7' },
+            { name: 'E-waste', value: 5, color: '#DDA0DD' }
+        ];
+
+        const cities = [
+            { city: 'Bangalore', efficiency: 85, growth: '+15%' },
+            { city: 'Mumbai', efficiency: 78, growth: '+12%' },
+            { city: 'Chennai', efficiency: 74, growth: '+18%' },
+            { city: 'Delhi', efficiency: 68, growth: '+9%' },
+            { city: 'Kolkata', efficiency: 65, growth: '+11%' }
+        ];
+
+        const sdgGoals = [
+            { goal: 'SDG 12', title: 'Responsible Consumption', progress: 85 },
+            { goal: 'SDG 13', title: 'Climate Action', progress: 78 },
+            { goal: 'SDG 11', title: 'Sustainable Cities', progress: 92 },
+            { goal: 'SDG 9', title: 'Innovation', progress: 88 }
+        ];
+
+        // Live market data
+        let liveMarketData = {
+            prices: {
+                'Plastic (PET)': { current: 45, change: 0, history: [] },
+                'Steel Scrap': { current: 42000, change: 0, history: [] },
+                'E-waste': { current: 3500, change: 0, history: [] },
+                'Paper Waste': { current: 12, change: 0, history: [] },
+                'Aluminum': { current: 185000, change: 0, history: [] },
+                'Copper Wire': { current: 750000, change: 0, history: [] }
+            },
+            volume: {
+                labels: [],
+                data: []
+            }
+        };
+
+        let marketUpdateInterval;
+
+        // Waste mapping for AI detection
+        const wasteMapping = {
+            'plastic': 'plastic',
+            'metal': 'metal',
+            'electronic': 'electronic',
+            'e-waste': 'electronic',
+            'electronics': 'electronic',
+            'textile': 'textile',
+            'fabric': 'textile',
+            'cloth': 'textile',
+            'organic': 'organic',
+            'food': 'organic',
+            'biodegradable': 'organic',
+            'paper': 'paper',
+            'cardboard': 'paper',
+            'glass': 'glass',
+            'rubber': 'rubber',
+            'tire': 'rubber',
+            'construction': 'construction',
+            'concrete': 'construction',
+            'medical': 'medical',
+            'healthcare': 'medical',
+            'agricultural': 'agricultural',
+            'farm': 'agricultural',
+            'chemical': 'chemical',
+            'hazardous': 'chemical'
+        };
+
+        // ====== MARKETPLACE FUNCTIONS ======
+
+        // Switch marketplace views
+        function switchMarketplaceView(view) {
+            activeMarketplaceView = view;
+            
+            // Hide all views
+            document.querySelectorAll('.marketplace-view').forEach(v => v.style.display = 'none');
+            
+            // Reset button styles
+            document.getElementById('buyTab').className = 'px-6 py-2 rounded-lg font-semibold transition-all duration-300 text-white/70';
+            document.getElementById('sellTab').className = 'px-6 py-2 rounded-lg font-semibold transition-all duration-300 text-white/70';
+            document.getElementById('listingsTab').className = 'px-6 py-2 rounded-lg font-semibold transition-all duration-300 text-white/70';
+            
+            // Show selected view and highlight button
+            if (view === 'buy') {
+                document.getElementById('buyView').style.display = 'block';
+                document.getElementById('buyTab').className = 'px-6 py-2 rounded-lg font-semibold transition-all duration-300 bg-cyan-500/30 text-cyan-300';
+                loadAvailableMaterials();
+                loadSavedBuyRequests();
+            } else if (view === 'sell') {
+                document.getElementById('sellView').style.display = 'block';
+                document.getElementById('sellTab').className = 'px-6 py-2 rounded-lg font-semibold transition-all duration-300 bg-green-500/30 text-green-300';
+                loadActiveBuyRequests();
+                loadSavedSellListings();
+            } else if (view === 'listings') {
+                document.getElementById('listingsView').style.display = 'block';
+                document.getElementById('listingsTab').className = 'px-6 py-2 rounded-lg font-semibold transition-all duration-300 bg-purple-500/30 text-purple-300';
+                loadAllListings();
+                updateMarketplaceStats();
+            }
+        }
+
+        // Initialize marketplace forms
+        function initMarketplaceForms() {
+            // Load saved data
+            loadMarketplaceData();
+            
+            // Buy form
+            const buyForm = document.getElementById('buyForm');
+            const buyInputs = buyForm.querySelectorAll('input, select, textarea');
+            buyInputs.forEach(input => {
+                input.addEventListener('input', saveMarketplaceData);
+                input.addEventListener('change', saveMarketplaceData);
+            });
+            
+            buyForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                submitBuyRequest();
+            });
+            
+            // Sell form
+            const sellForm = document.getElementById('sellForm');
+            const sellInputs = sellForm.querySelectorAll('input, select, textarea');
+            sellInputs.forEach(input => {
+                input.addEventListener('input', saveMarketplaceData);
+                input.addEventListener('change', saveMarketplaceData);
+            });
+            
+            sellForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                submitSellListing();
+            });
+        }
+
+        // Save marketplace form data
+        function saveMarketplaceData() {
+            const buyFormData = {
+                buyCompanyName: document.getElementById('buyCompanyName').value,
+                buyEmail: document.getElementById('buyEmail').value,
+                buyWasteType: document.getElementById('buyWasteType').value,
+                buyQuantity: document.getElementById('buyQuantity').value,
+                buyBudget: document.getElementById('buyBudget').value,
+                buyLocation: document.getElementById('buyLocation').value,
+                buySpecifications: document.getElementById('buySpecifications').value
+            };
+            
+            const sellFormData = {
+                sellCompanyName: document.getElementById('sellCompanyName').value,
+                sellEmail: document.getElementById('sellEmail').value,
+                sellWasteType: document.getElementById('sellWasteType').value,
+                sellQuantity: document.getElementById('sellQuantity').value,
+                sellPrice: document.getElementById('sellPrice').value,
+                sellLocation: document.getElementById('sellLocation').value,
+                sellQuality: document.getElementById('sellQuality').value,
+                sellDescription: document.getElementById('sellDescription').value
+            };
+            
+            window.marketplaceFormData = { buy: buyFormData, sell: sellFormData };
+        }
+
+        // Load marketplace form data
+        function loadMarketplaceData() {
+            if (window.marketplaceFormData) {
+                const { buy, sell } = window.marketplaceFormData;
+                
+                // Load buy form data
+                if (buy) {
+                    Object.keys(buy).forEach(key => {
+                        const element = document.getElementById(key);
+                        if (element) element.value = buy[key] || '';
+                    });
+                }
+                
+                // Load sell form data
+                if (sell) {
+                    Object.keys(sell).forEach(key => {
+                        const element = document.getElementById(key);
+                        if (element) element.value = sell[key] || '';
+                    });
+                }
+            }
+            
+            // Load saved requests and listings
+            if (!window.marketplaceData) {
+                window.marketplaceData = { buyRequests: [], sellListings: [] };
+            }
+        }
+
+        // Submit buy request
+        function submitBuyRequest() {
+            const formData = {
+                type: 'buy',
+                companyName: document.getElementById('buyCompanyName').value,
+                email: document.getElementById('buyEmail').value,
+                wasteType: document.getElementById('buyWasteType').value,
+                quantity: document.getElementById('buyQuantity').value,
+                budget: document.getElementById('buyBudget').value,
+                location: document.getElementById('buyLocation').value,
+                specifications: document.getElementById('buySpecifications').value,
+                timestamp: new Date().toLocaleString(),
+                id: Date.now() + Math.random()
+            };
+
+            if (!formData.companyName || !formData.email || !formData.wasteType) {
+                showNotification('Please fill in required fields: Company Name, Email, and Material Type', 'error');
+                return;
+            }
+
+            // Add to marketplace data
+            window.marketplaceData.buyRequests.push(formData);
+            
+            // Reset form
+            document.getElementById('buyForm').reset();
+            if (window.marketplaceFormData) window.marketplaceFormData.buy = {};
+            
+            showNotification('Buy request submitted successfully!', 'success');
+            
+            // Reload relevant sections
+            loadSavedBuyRequests();
+            if (activeMarketplaceView === 'sell') loadActiveBuyRequests();
+            if (activeMarketplaceView === 'listings') loadAllListings();
+        }
+
+        // Submit sell listing
+        function submitSellListing() {
+            const formData = {
+                type: 'sell',
+                companyName: document.getElementById('sellCompanyName').value,
+                email: document.getElementById('sellEmail').value,
+                wasteType: document.getElementById('sellWasteType').value,
+                quantity: document.getElementById('sellQuantity').value,
+                price: document.getElementById('sellPrice').value,
+                location: document.getElementById('sellLocation').value,
+                quality: document.getElementById('sellQuality').value,
+                description: document.getElementById('sellDescription').value,
+                timestamp: new Date().toLocaleString(),
+                id: Date.now() + Math.random()
+            };
+
+            if (!formData.companyName || !formData.email || !formData.wasteType || !formData.price) {
+                showNotification('Please fill in required fields: Company Name, Email, Material Type, and Price', 'error');
+                return;
+            }
+
+            // Add to marketplace data
+            window.marketplaceData.sellListings.push(formData);
+            
+            // Reset form
+            document.getElementById('sellForm').reset();
+            if (window.marketplaceFormData) window.marketplaceFormData.sell = {};
+            
+            showNotification('Material listing created successfully!', 'success');
+            
+            // Reload relevant sections
+            loadSavedSellListings();
+            if (activeMarketplaceView === 'buy') loadAvailableMaterials();
+            if (activeMarketplaceView === 'listings') loadAllListings();
+        }
+
+        // Load saved buy requests
+        function loadSavedBuyRequests() {
+            const requests = window.marketplaceData?.buyRequests || [];
+            const requestsList = document.getElementById('buyRequestsList');
+            
+            if (requests.length === 0) {
+                requestsList.innerHTML = '<p class="text-cyan-300/70 text-sm">No buy requests submitted yet.</p>';
+                return;
+            }
+            
+            requestsList.innerHTML = requests.slice(-5).map((request, index) => `
+                <div class="bg-cyan-500/10 rounded-lg p-4 border border-cyan-500/20">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h5 class="text-cyan-300 font-semibold">${request.companyName}</h5>
+                            <p class="text-cyan-300/70 text-sm">${wasteTypes[request.wasteType]?.name || request.wasteType}</p>
+                        </div>
+                        <button onclick="deleteBuyRequest('${request.id}')" class="text-red-400 hover:text-red-300 text-sm">Delete</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-cyan-300/80">
+                        <div>Qty: ${request.quantity || 'Not specified'}</div>
+                        <div>Budget: ₹${request.budget || 'Not specified'}</div>
+                        <div>Location: ${request.location || 'Any'}</div>
+                        <div>Status: <span class="text-green-400">Active</span></div>
+                    </div>
+                    <p class="text-cyan-300/70 text-xs mt-2">Submitted: ${request.timestamp}</p>
+                </div>
+            `).join('');
+        }
+
+        // Load saved sell listings
+        function loadSavedSellListings() {
+            const listings = window.marketplaceData?.sellListings || [];
+            const listingsList = document.getElementById('sellListingsList');
+            
+            if (listings.length === 0) {
+                listingsList.innerHTML = '<p class="text-green-300/70 text-sm">No sell listings created yet.</p>';
+                return;
+            }
+            
+            listingsList.innerHTML = listings.slice(-5).map((listing, index) => `
+                <div class="bg-green-500/10 rounded-lg p-4 border border-green-500/20">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h5 class="text-green-300 font-semibold">${listing.companyName}</h5>
+                            <p class="text-green-300/70 text-sm">${wasteTypes[listing.wasteType]?.name || listing.wasteType}</p>
+                        </div>
+                        <button onclick="deleteSellListing('${listing.id}')" class="text-red-400 hover:text-red-300 text-sm">Delete</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-green-300/80">
+                        <div>Qty: ${listing.quantity || 'Not specified'}</div>
+                        <div>Price: ₹${listing.price}/unit</div>
+                        <div>Quality: ${listing.quality || 'Standard'}</div>
+                        <div>Status: <span class="text-green-400">Available</span></div>
+                    </div>
+                    <p class="text-green-300/70 text-xs mt-2">Listed: ${listing.timestamp}</p>
+                </div>
+            `).join('');
+        }
+
+        // Load available materials for buyers
+        function loadAvailableMaterials() {
+            const listings = window.marketplaceData?.sellListings || [];
+            const materialsDiv = document.getElementById('availableMaterials');
+            
+            if (listings.length === 0) {
+                materialsDiv.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="text-4xl mb-4">📦</div>
+                        <p class="text-green-300/70">No materials available yet.</p>
+                        <p class="text-green-300/50 text-sm mt-2">Sellers will list their materials here.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            materialsDiv.innerHTML = listings.map(listing => `
+                <div class="bg-green-500/10 rounded-lg p-4 border border-green-500/20 hover:border-green-500/40 transition-all duration-300">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h5 class="text-green-300 font-semibold">${getWasteIcon(listing.wasteType)} ${wasteTypes[listing.wasteType]?.name || listing.wasteType}</h5>
+                            <p class="text-green-300/70 text-sm">${listing.companyName}</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-lg font-bold text-white">₹${listing.price}</div>
+                            <div class="text-xs text-green-300/70">per unit</div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-2 text-xs text-green-300/80 mb-3">
+                        <div>Available: ${listing.quantity} units</div>
+                        <div>Quality: ${listing.quality || 'Standard'}</div>
+                        <div>Location: ${listing.location || 'Not specified'}</div>
+                        <div>Listed: ${new Date(listing.timestamp).toLocaleDateString()}</div>
+                    </div>
+                    
+                    ${listing.description ? `<p class="text-green-300/60 text-xs mb-3">${listing.description}</p>` : ''}
+                    
+                    <button onclick="contactSeller('${listing.id}')" class="w-full py-2 bg-green-500/20 text-green-300 rounded-lg text-sm font-semibold hover:bg-green-500/30 transition-all duration-300">
+                        Contact Seller
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // Load active buy requests for sellers
+        function loadActiveBuyRequests() {
+            const requests = window.marketplaceData?.buyRequests || [];
+            const requestsDiv = document.getElementById('activeBuyRequests');
+            
+            if (requests.length === 0) {
+                requestsDiv.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="text-4xl mb-4">🔍</div>
+                        <p class="text-cyan-300/70">No active buy requests.</p>
+                        <p class="text-cyan-300/50 text-sm mt-2">Buyers will post their requirements here.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            requestsDiv.innerHTML = requests.map(request => `
+                <div class="bg-cyan-500/10 rounded-lg p-4 border border-cyan-500/20 hover:border-cyan-500/40 transition-all duration-300">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h5 class="text-cyan-300 font-semibold">${getWasteIcon(request.wasteType)} ${wasteTypes[request.wasteType]?.name || request.wasteType}</h5>
+                            <p class="text-cyan-300/70 text-sm">${request.companyName}</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-lg font-bold text-white">₹${request.budget || 'TBD'}</div>
+                            <div class="text-xs text-cyan-300/70">budget</div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-2 text-xs text-cyan-300/80 mb-3">
+                        <div>Needed: ${request.quantity} units</div>
+                        <div>Location: ${request.location || 'Flexible'}</div>
+                        <div>Posted: ${new Date(request.timestamp).toLocaleDateString()}</div>
+                        <div>Status: <span class="text-green-400">Active</span></div>
+                    </div>
+                    
+                    ${request.specifications ? `<p class="text-cyan-300/60 text-xs mb-3">${request.specifications}</p>` : ''}
+                    
+                    <button onclick="contactBuyer('${request.id}')" class="w-full py-2 bg-cyan-500/20 text-cyan-300 rounded-lg text-sm font-semibold hover:bg-cyan-500/30 transition-all duration-300">
+                        Contact Buyer
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // Load all listings view
+        function loadAllListings() {
+            const buyRequests = window.marketplaceData?.buyRequests || [];
+            const sellListings = window.marketplaceData?.sellListings || [];
+            
+            // All buy requests
+            const allBuyDiv = document.getElementById('allBuyRequests');
+            if (buyRequests.length === 0) {
+                allBuyDiv.innerHTML = '<p class="text-cyan-300/70 text-sm text-center">No buy requests yet.</p>';
+            } else {
+                allBuyDiv.innerHTML = buyRequests.map(request => `
+                    <div class="bg-cyan-500/10 rounded-lg p-3 border border-cyan-500/20">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h6 class="text-cyan-300 font-semibold text-sm">${request.companyName}</h6>
+                                <p class="text-cyan-300/70 text-xs">${wasteTypes[request.wasteType]?.name || request.wasteType} • ${request.quantity || 'TBD'} units</p>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm font-bold text-white">₹${request.budget || 'TBD'}</div>
+                                <div class="text-xs text-cyan-300/70">${request.location || 'Any location'}</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            // All sell listings
+            const allSellDiv = document.getElementById('allSellListings');
+            if (sellListings.length === 0) {
+                allSellDiv.innerHTML = '<p class="text-green-300/70 text-sm text-center">No sell listings yet.</p>';
+            } else {
+                allSellDiv.innerHTML = sellListings.map(listing => `
+                    <div class="bg-green-500/10 rounded-lg p-3 border border-green-500/20">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h6 class="text-green-300 font-semibold text-sm">${listing.companyName}</h6>
+                                <p class="text-green-300/70 text-xs">${wasteTypes[listing.wasteType]?.name || listing.wasteType} • ${listing.quantity} units</p>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm font-bold text-white">₹${listing.price}/unit</div>
+                                <div class="text-xs text-green-300/70">${listing.location || 'Location TBD'}</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Update marketplace statistics
+        function updateMarketplaceStats() {
+            const buyRequests = window.marketplaceData?.buyRequests || [];
+            const sellListings = window.marketplaceData?.sellListings || [];
+            
+            document.getElementById('totalBuyRequests').textContent = buyRequests.length;
+            document.getElementById('totalSellListings').textContent = sellListings.length;
+            
+            // Calculate potential matches (same waste type)
+            let matches = 0;
+            buyRequests.forEach(request => {
+                const matchingListings = sellListings.filter(listing => 
+                    listing.wasteType === request.wasteType
+                );
+                matches += matchingListings.length;
+            });
+            document.getElementById('totalMatches').textContent = matches;
+            
+            // Unique users
+            const uniqueUsers = new Set([
+                ...buyRequests.map(r => r.email),
+                ...sellListings.map(l => l.email)
+            ]).size;
+            document.getElementById('activeUsers').textContent = uniqueUsers;
+        }
+
+        // Contact functions
+        function contactSeller(listingId) {
+            const listing = window.marketplaceData?.sellListings.find(l => l.id == listingId);
+            if (listing) {
+                showNotification(`Contact ${listing.companyName} at ${listing.email}`, 'info');
+            }
+        }
+
+        function contactBuyer(requestId) {
+            const request = window.marketplaceData?.buyRequests.find(r => r.id == requestId);
+            if (request) {
+                showNotification(`Contact ${request.companyName} at ${request.email}`, 'info');
+            }
+        }
+
+        // Delete functions
+        function deleteBuyRequest(requestId) {
+            if (!window.marketplaceData) return;
+            window.marketplaceData.buyRequests = window.marketplaceData.buyRequests.filter(r => r.id != requestId);
+            loadSavedBuyRequests();
+            if (activeMarketplaceView === 'sell') loadActiveBuyRequests();
+            if (activeMarketplaceView === 'listings') loadAllListings();
+        }
+
+        function deleteSellListing(listingId) {
+            if (!window.marketplaceData) return;
+            window.marketplaceData.sellListings = window.marketplaceData.sellListings.filter(l => l.id != listingId);
+            loadSavedSellListings();
+            if (activeMarketplaceView === 'buy') loadAvailableMaterials();
+            if (activeMarketplaceView === 'listings') loadAllListings();
+        }
+
+        // ====== AI DETECTION FUNCTIONS ======
+
+        // AI Detection with Gemini
+        async function detectWasteWithAI() {
+            const outputDiv = document.getElementById('detectionResult');
+            const statusDiv = document.getElementById('detectionStatus');
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            
+            loadingOverlay.style.display = 'flex';
+            
+            try {
+                const response = await fetch(GEMINI_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: "You are a waste classifier AI. Look at this image and return ONLY the waste type in one or two words (Plastic, Organic, Paper, Metal, Glass, E-waste, Electronic, Textile, Rubber, Construction, Medical, Agricultural, Chemical, or Other). Be specific and accurate." },
+                                {
+                                    inline_data: {
+                                        mime_type: mimeType,
+                                        data: base64Image
+                                    }
+                                }
+                            ]
+                        }]
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.candidates && data.candidates[0].content.parts[0].text) {
+                    const aiResult = data.candidates[0].content.parts[0].text.trim().toLowerCase();
+                    
+                    // Map AI result to our waste types
+                    let detectedType = null;
+                    for (const [key, value] of Object.entries(wasteMapping)) {
+                        if (aiResult.includes(key)) {
+                            detectedType = value;
+                            break;
+                        }
+                    }
+                    
+                    if (!detectedType) {
+                        const firstWord = aiResult.split(' ')[0];
+                        detectedType = wasteMapping[firstWord] || 'plastic'; // Default fallback
+                    }
+                    
+                    currentDetectedWaste = detectedType;
+                    
+                    statusDiv.style.display = 'block';
+                    outputDiv.innerHTML = `Detected: <strong>${wasteTypes[detectedType].name}</strong>`;
+                    
+                    // Automatically show analysis results
+                    selectWaste(detectedType, true);
+                    
+                } else {
+                    statusDiv.style.display = 'block';
+                    outputDiv.innerHTML = "⚠️ Could not detect waste type. Please select manually below.";
+                }
+            } catch (err) {
+                console.error('AI Detection Error:', err);
+                statusDiv.style.display = 'block';
+                outputDiv.innerHTML = "❌ AI Detection failed. Please select waste type manually below.";
+            } finally {
+                loadingOverlay.style.display = 'none';
+            }
+        }
+
+        // Get waste icon
+        const getWasteIcon = (type) => {
+            const icons = {
+                plastic: '♻️', metal: '🔧', electronic: '📱', textile: '👕',
+                organic: '🌿', paper: '📄', glass: '🍾', rubber: '🛞',
+                construction: '🗯️', medical: '🏥', agricultural: '🌾', chemical: '⚗️'
+            };
+            return icons[type] || '📦';
+        };
+
+        // ====== UTILITY FUNCTIONS ======
+
+        // Background animation
+        function initBackgroundAnimation() {
+            const canvas = document.getElementById('backgroundCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const texts = ['ZERO', 'WASTE', 'CIRCULAR', 'ECONOMY'];
+
+            for (let i = 0; i < 30; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 1.5,
+                    vy: (Math.random() - 0.5) * 1.5,
+                    alpha: Math.random() * 0.4 + 0.1,
+                    size: Math.random() * 15 + 8,
+                    text: texts[Math.floor(Math.random() * texts.length)]
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                particles.forEach((particle) => {
+                    ctx.save();
+                    ctx.globalAlpha = particle.alpha;
+                    ctx.fillStyle = `rgba(78, 205, 196, ${particle.alpha})`;
+                    ctx.font = `${particle.size}px Arial`;
+                    ctx.fontWeight = 'bold';
+                    ctx.fillText(particle.text, particle.x, particle.y);
+                    
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    
+                    if (particle.x > canvas.width + 100) particle.x = -100;
+                    if (particle.x < -100) particle.x = canvas.width + 100;
+                    if (particle.y > canvas.height + 50) particle.y = -50;
+                    if (particle.y < -50) particle.y = canvas.height + 50;
+                    
+                    ctx.restore();
+                });
+                
+                requestAnimationFrame(animate);
+            }
+            
+            animate();
+
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        }
+
+        // File upload functionality
+        function initFileUpload() {
+            document.getElementById('fileInput').addEventListener('change', async function(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    mimeType = file.type;
+                    const reader = new FileReader();
+                    reader.onload = async function(evt) {
+                        base64Image = evt.target.result.split(",")[1];
+                        
+                        // Show image preview
+                        const preview = document.getElementById('previewImage');
+                        const previewDiv = document.getElementById('imagePreview');
+                        preview.src = evt.target.result;
+                        previewDiv.classList.remove('hidden');
+
+                        // Call AI detection
+                        await detectWasteWithAI();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        // Live market initialization
+        function initLiveMarket() {
+            // Initialize price history
+            Object.keys(liveMarketData.prices).forEach(commodity => {
+                for (let i = 0; i < 20; i++) {
+                    liveMarketData.prices[commodity].history.push(liveMarketData.prices[commodity].current);
+                }
+            });
+
+            // Initialize volume data
+            const now = new Date();
+            for (let i = 9; i >= 0; i--) {
+                const time = new Date(now.getTime() - i * 30000);
+                liveMarketData.volume.labels.push(time.toLocaleTimeString().slice(0, -3));
+                liveMarketData.volume.data.push(Math.floor(Math.random() * 50) + 20);
+            }
+
+            updatePriceTicker();
+            startMarketUpdates();
+        }
+
+        // Live market functions
+        function updatePriceTicker() {
+            const priceTicker = document.getElementById('priceTicker');
+            if (!priceTicker) return;
+
+            priceTicker.innerHTML = Object.entries(liveMarketData.prices).map(([commodity, data]) => {
+                const changeClass = data.change > 0 ? 'text-green-400' : data.change < 0 ? 'text-red-400' : 'text-white/70';
+                const changeIcon = data.change > 0 ? '↗' : data.change < 0 ? '↘' : '→';
+                const unit = commodity.includes('Steel') || commodity.includes('Aluminum') || commodity.includes('Copper') ? '/tonne' : '/kg';
+                
+                return `
+                    <div class="flex items-center justify-between p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-all duration-300">
+                        <div class="flex-1">
+                            <div class="font-semibold text-white">${commodity}</div>
+                            <div class="text-sm text-white/60">Live Price</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-white">₹${data.current.toLocaleString()}${unit}</div>
+                            <div class="${changeClass} text-sm font-semibold">
+                                ${changeIcon} ${data.change >= 0 ? '+' : ''}${data.change.toFixed(2)}%
+                            </div>
+                        </div>
+                        <div class="ml-4 w-16 h-8">
+                            <canvas id="mini-chart-${commodity.replace(/[^a-zA-Z]/g, '')}" width="64" height="32"></canvas>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            setTimeout(() => {
+                Object.keys(liveMarketData.prices).forEach(commodity => {
+                    createMiniChart(commodity);
+                });
+            }, 100);
+        }
+
+        function createMiniChart(commodity) {
+            const canvasId = `mini-chart-${commodity.replace(/[^a-zA-Z]/g, '')}`;
+            const ctx = document.getElementById(canvasId);
+            if (!ctx) return;
+
+            const history = liveMarketData.prices[commodity].history.slice(-10);
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: history.map((_, i) => i),
+                    datasets: [{
+                        data: history,
+                        borderColor: liveMarketData.prices[commodity].change > 0 ? '#10B981' : 
+                                   liveMarketData.prices[commodity].change < 0 ? '#EF4444' : '#6B7280',
+                        borderWidth: 2,
+                        fill: false,
+                        pointRadius: 0,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: false,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: { display: false }
+                    },
+                    elements: { point: { radius: 0 } },
+                    animation: { duration: 0 }
+                }
+            });
+        }
+
+        function updateTradingVolumeChart() {
+            const ctx = document.getElementById('tradingVolumeChart');
+            if (!ctx) return;
+
+            if (volumeChart) {
+                volumeChart.destroy();
+            }
+
+            volumeChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: liveMarketData.volume.labels,
+                    datasets: [{
+                        label: 'Trading Volume (Tonnes)',
+                        data: liveMarketData.volume.data,
+                        backgroundColor: '#4ECDC4',
+                        borderColor: '#4ECDC4',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { 
+                            ticks: { 
+                                color: '#ffffff',
+                                maxTicksLimit: 5
+                            },
+                            grid: { color: '#ffffff20' }
+                        },
+                        y: { 
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        }
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeInOutQuart'
+                    }
+                }
+            });
+        }
+
+        function startMarketUpdates() {
+            marketUpdateInterval = setInterval(() => {
+                // Update prices
+                Object.keys(liveMarketData.prices).forEach(commodity => {
+                    const data = liveMarketData.prices[commodity];
+                    const volatility = commodity.includes('Copper') ? 0.03 : 
+                                    commodity.includes('Steel') || commodity.includes('Aluminum') ? 0.02 : 0.015;
+                    
+                    const changePercent = (Math.random() - 0.5) * 2 * volatility;
+                    const newPrice = data.current * (1 + changePercent);
+                    
+                    data.change = ((newPrice - data.current) / data.current) * 100;
+                    data.current = Math.max(newPrice, 1);
+                    data.history.push(data.current);
+                    
+                    if (data.history.length > 50) {
+                        data.history.shift();
+                    }
+                });
+
+                // Update volume
+                const now = new Date();
+                liveMarketData.volume.labels.push(now.toLocaleTimeString().slice(0, -3));
+                liveMarketData.volume.data.push(Math.floor(Math.random() * 50) + 20);
+                
+                if (liveMarketData.volume.labels.length > 10) {
+                    liveMarketData.volume.labels.shift();
+                    liveMarketData.volume.data.shift();
+                }
+
+                updateMarketStatus();
+
+                if (activeTab === 'live-market') {
+                    updatePriceTicker();
+                    updateTradingVolumeChart();
+                }
+            }, 4000 + Math.random() * 2000);
+        }
+
+        function updateMarketStatus() {
+            const tradersElement = document.getElementById('activeTraders');
+            if (tradersElement) {
+                const currentTraders = parseInt(tradersElement.textContent.replace(',', ''));
+                const change = Math.floor((Math.random() - 0.5) * 50);
+                tradersElement.textContent = Math.max(1000, currentTraders + change).toLocaleString();
+            }
+
+            const volumeElement = document.getElementById('dailyVolume');
+            if (volumeElement) {
+                const baseVolume = 2.4 + (Math.random() - 0.5) * 0.8;
+                volumeElement.textContent = `₹${baseVolume.toFixed(1)}Cr`;
+            }
+
+            const trendElement = document.getElementById('marketTrend');
+            if (trendElement) {
+                const trend = (Math.random() - 0.4) * 6;
+                const trendClass = trend > 0 ? 'text-green-400' : 'text-red-400';
+                trendElement.className = `text-xl font-bold ${trendClass}`;
+                trendElement.textContent = `${trend > 0 ? '+' : ''}${trend.toFixed(1)}%`;
+            }
+        }
+
+        // Tab switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.style.display = 'none';
+            });
+
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.className = 'tab-button px-6 py-3 rounded-xl font-semibold transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20';
+            });
+
+            document.getElementById(tabId).style.display = 'block';
+
+            const activeButton = document.querySelector(`[data-tab="${tabId}"]`);
+            activeButton.className = 'tab-button px-6 py-3 rounded-xl font-semibold transition-all duration-300 glass bg-cyan-500/30 text-cyan-300 scale-105 shadow-lg';
+
+            activeTab = tabId;
+
+            // Load tab content
+            if (tabId === 'marketplace') {
+                switchMarketplaceView('buy'); // Default to buy view
+            }
+            if (tabId === 'companies') loadCompanies();
+            if (tabId === 'market-data') loadMarketData();
+            if (tabId === 'sustainability') loadSustainability();
+            if (tabId === 'investors') loadInvestmentOpportunities();
+        }
+
+        // Waste selector initialization
+        function initWasteSelector() {
+            const selector = document.getElementById('wasteSelector');
+            Object.entries(wasteTypes).forEach(([key, waste]) => {
+                const button = document.createElement('button');
+                button.className = 'p-3 rounded-xl text-center transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20 text-xs';
+                button.innerHTML = `
+                    <div class="text-lg mb-1">${getWasteIcon(key)}</div>
+                    <div class="font-semibold">${waste.name.split(' ')[0]}</div>
+                `;
+                button.onclick = () => selectWaste(key, false);
+                selector.appendChild(button);
+            });
+        }
+
+        function selectWaste(wasteType, isAIDetected = false) {
+            selectedWaste = wasteType;
+            
+            if (!isAIDetected) {
+                document.querySelectorAll('#wasteSelector button').forEach(btn => {
+                    btn.className = 'p-3 rounded-xl text-center transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20 text-xs';
+                });
+                
+                event.target.closest('button').className = 'p-3 rounded-xl text-center transition-all duration-300 glass bg-cyan-500/30 text-cyan-300 scale-105 text-xs';
+            } else {
+                const buttons = document.querySelectorAll('#wasteSelector button');
+                const wasteKeys = Object.keys(wasteTypes);
+                const buttonIndex = wasteKeys.indexOf(wasteType);
+                if (buttonIndex >= 0 && buttons[buttonIndex]) {
+                    document.querySelectorAll('#wasteSelector button').forEach(btn => {
+                        btn.className = 'p-3 rounded-xl text-center transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20 text-xs';
+                    });
+                    buttons[buttonIndex].className = 'p-3 rounded-xl text-center transition-all duration-300 glass bg-green-500/30 text-green-300 scale-105 text-xs';
+                }
+            }
+            
+            showAnalysisResults(wasteTypes[wasteType], isAIDetected);
+        }
+
+        function showAnalysisResults(waste, isAIDetected = false) {
+            const resultsDiv = document.getElementById('analysisResults');
+            resultsDiv.style.display = 'block';
+            
+            const aiIndicator = isAIDetected ? 
+                `<div class="flex items-center space-x-2 mb-4">
+                    <div class="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
+                    <span class="text-green-300 text-sm font-semibold">AI Detected</span>
+                </div>` : '';
+            
+            resultsDiv.innerHTML = `
+                ${aiIndicator}
+                <div class="bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-2xl p-6 glass">
+                    <h3 class="text-xl font-bold text-green-300 mb-4">Analysis Results</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-white">${waste.quality}</div>
+                            <div class="text-sm text-green-300/70">Quality Grade</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-white">${waste.value}</div>
+                            <div class="text-sm text-green-300/70">Market Value</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-white">${waste.co2Saved} T</div>
+                            <div class="text-sm text-green-300/70">CO₂ Saved</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-lg font-bold text-white">${waste.processing}</div>
+                            <div class="text-sm text-green-300/70">Process</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white/10 rounded-2xl p-6 glass">
+                    <h4 class="text-lg font-bold text-white mb-4">Material Composition</h4>
+                    <canvas id="compositionChart" width="400" height="200"></canvas>
+                </div>
+
+                <div class="bg-blue-500/10 rounded-2xl p-6 glass">
+                    <h4 class="text-lg font-bold text-blue-300 mb-4">Price Trend (Last 7 Months)</h4>
+                    <canvas id="priceTrendChart" width="400" height="150"></canvas>
+                </div>
+                
+                <div class="bg-purple-500/10 rounded-2xl p-6 glass">
+                    <h4 class="text-lg font-bold text-purple-300 mb-4">Potential Applications</h4>
+                    <div class="flex flex-wrap gap-2">
+                        ${waste.applications.map(app => 
+                            `<span class="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full text-sm">${app}</span>`
+                        ).join('')}
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                createCompositionChart(waste.composition);
+                createPriceTrendChart(waste.priceHistory);
+            }, 100);
+        }
+
+        function createCompositionChart(composition) {
+            const ctx = document.getElementById('compositionChart');
+            if (!ctx) return;
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(composition),
+                    datasets: [{
+                        data: Object.values(composition),
+                        backgroundColor: ['#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff20'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#ffffff' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createPriceTrendChart(priceHistory) {
+            const ctx = document.getElementById('priceTrendChart');
+            if (!ctx) return;
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: priceHistory.map((_, i) => `M${i + 1}`),
+                    datasets: [{
+                        label: 'Price',
+                        data: priceHistory,
+                        borderColor: '#4ECDC4',
+                        backgroundColor: 'rgba(78, 205, 196, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { 
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        },
+                        y: { 
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load other tab functions
+        function loadCompanies() {
+            const grid = document.getElementById('companiesGrid');
+            grid.innerHTML = companies.map(company => `
+                <div class="bg-gradient-to-br from-white/10 to-white/5 rounded-2xl p-6 glass border border-white/10 hover-scale transition-all duration-300 hover:shadow-2xl">
+                    <div class="flex items-center space-x-4 mb-4">
+                        <div class="w-16 h-16 bg-gradient-to-br ${company.color} rounded-xl flex items-center justify-center text-white font-bold text-sm">
+                            ${company.logo}
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-white text-lg">${company.name}</h3>
+                            <p class="text-cyan-300/70 text-sm">${company.type}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-white/60">Founded:</span>
+                            <span class="text-white font-semibold">${company.established}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-white/60">Location:</span>
+                            <span class="text-white font-semibold">${company.location}</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <p class="text-xs text-white/50 mb-2">Waste Types:</p>
+                        <div class="flex flex-wrap gap-1">
+                            ${company.wasteTypes.map(type => `
+                                <span class="px-2 py-1 bg-cyan-500/20 text-cyan-300 rounded text-xs">
+                                    ${getWasteIcon(type)} ${wasteTypes[type]?.name || type}
+                                </span>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <button onclick="showCompanyModal('${company.name}')" class="w-full mt-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-xl font-semibold hover:from-cyan-400 hover:to-blue-400 transition-all duration-300 transform hover:scale-105">
+                        Connect & Partner
+                    </button>
+                </div>
+            `).join('');
+
+            setTimeout(() => {
+                createCompanyRevenueChart();
+            }, 100);
+        }
+
+        function createCompanyRevenueChart() {
+            const ctx = document.getElementById('companyRevenueChart');
+            if (!ctx || companyRevenueChart) return;
+
+            companyRevenueChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: companies.map(c => c.logo),
+                    datasets: [{
+                        label: 'Revenue (₹ Crores)',
+                        data: companies.map(c => parseInt(c.revenue.replace(/[^\d]/g, ''))),
+                        backgroundColor: '#4ECDC4',
+                        borderColor: '#4ECDC4',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { 
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        },
+                        y: { 
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function loadMarketData() {
+            const cityPerformance = document.getElementById('cityPerformance');
+            cityPerformance.innerHTML = cities.map((city, index) => `
+                <div class="flex items-center justify-between p-3 bg-white/5 rounded-lg">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 bg-gradient-to-r from-cyan-400 to-teal-400 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                            ${index + 1}
+                        </div>
+                        <span class="text-white font-semibold">${city.city}</span>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-cyan-300">${city.efficiency}%</span>
+                        <span class="text-green-400 text-sm">${city.growth}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            setTimeout(() => {
+                createMarketGrowthChart();
+                createWasteDistributionChart();
+            }, 100);
+        }
+
+        function createMarketGrowthChart() {
+            const ctx = document.getElementById('marketGrowthChart');
+            if (!ctx || marketGrowthChart) return;
+
+            marketGrowthChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: marketData.map(d => d.year),
+                    datasets: [{
+                        label: 'Market Value (₹B)',
+                        data: marketData.map(d => d.value),
+                        borderColor: '#4ECDC4',
+                        backgroundColor: 'rgba(78, 205, 196, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#4ECDC4',
+                        pointBorderColor: '#4ECDC4',
+                        pointRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { 
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        },
+                        y: { 
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createWasteDistributionChart() {
+            const ctx = document.getElementById('wasteDistributionChart');
+            if (!ctx || wasteDistributionChart) return;
+
+            wasteDistributionChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: wasteDistributionData.map(d => d.name),
+                    datasets: [{
+                        data: wasteDistributionData.map(d => d.value),
+                        backgroundColor: wasteDistributionData.map(d => d.color),
+                        borderWidth: 2,
+                        borderColor: '#ffffff20'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#ffffff' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function loadSustainability() {
+            const sdgGoalsDiv = document.getElementById('sdgGoals');
+            sdgGoalsDiv.innerHTML = sdgGoals.map(sdg => `
+                <div class="bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-xl p-4 text-center">
+                    <div class="text-lg font-bold text-cyan-300 mb-2">${sdg.goal}</div>
+                    <div class="text-sm text-white/70 mb-3">${sdg.title}</div>
+                    <div class="w-full bg-white/20 rounded-full h-2 mb-2">
+                        <div class="bg-gradient-to-r from-cyan-400 to-blue-500 h-2 rounded-full" style="width: ${sdg.progress}%"></div>
+                    </div>
+                    <div class="text-xs text-cyan-300">${sdg.progress}%</div>
+                </div>
+            `).join('');
+
+            setTimeout(() => {
+                createCarbonFootprintChart();
+            }, 100);
+        }
+
+        function createCarbonFootprintChart() {
+            const ctx = document.getElementById('carbonFootprintChart');
+            if (!ctx || carbonFootprintChart) return;
+
+            const carbonData = [
+                { year: '2020', saved: 1.2 },
+                { year: '2021', saved: 1.6 },
+                { year: '2022', saved: 2.0 },
+                { year: '2023', saved: 2.3 },
+                { year: '2024', saved: 2.5 }
+            ];
+
+            carbonFootprintChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: carbonData.map(d => d.year),
+                    datasets: [{
+                        label: 'CO₂ Saved (Million Tonnes)',
+                        data: carbonData.map(d => d.saved),
+                        backgroundColor: '#10B981',
+                        borderColor: '#10B981',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { 
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        },
+                        y: { 
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function loadInvestmentOpportunities() {
+            const opportunities = document.getElementById('investmentOpportunities');
+            opportunities.innerHTML = `
+                <h3 class="text-xl font-bold text-white">🎯 Featured Investment Projects</h3>
+                ${investmentProjects.map(project => `
+                    <div class="bg-gradient-to-r from-white/10 to-white/5 rounded-xl p-6 glass border border-white/10 hover-scale transition-all duration-300">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center text-2xl">
+                                    ${project.icon}
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white">${project.name}</h4>
+                                    <p class="text-purple-300/70 text-sm">${project.type}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-green-400 font-bold">${project.roi}</div>
+                                <div class="text-white/60 text-sm">ROI</div>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-3 gap-4 text-sm">
+                            <div>
+                                <div class="text-white/60">Investment</div>
+                                <div class="text-white font-semibold">${project.investment}</div>
+                            </div>
+                            <div>
+                                <div class="text-white/60">Location</div>
+                                <div class="text-white font-semibold">${project.location}</div>
+                            </div>
+                            <div>
+                                <div class="text-white/60">Capacity</div>
+                                <div class="text-white font-semibold">${project.capacity}</div>
+                            </div>
+                        </div>
+
+                        <button class="w-full mt-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg font-semibold hover:from-purple-400 hover:to-pink-400 transition-all duration-300">
+                            View Details & Invest
+                        </button>
+                    </div>
+                `).join('')}
+            `;
+            
+            loadSavedProposals();
+            
+            setTimeout(() => {
+                createInvestmentPerformanceChart();
+            }, 100);
+        }
+
+        function createInvestmentPerformanceChart() {
+            const ctx = document.getElementById('investmentPerformanceChart');
+            if (!ctx || investmentPerformanceChart) return;
+
+            const investmentData = [
+                { quarter: 'Q1 23', roi: 18, investment: 45 },
+                { quarter: 'Q2 23', roi: 21, investment: 62 },
+                { quarter: 'Q3 23', roi: 19, investment: 78 },
+                { quarter: 'Q4 23', roi: 24, investment: 95 },
+                { quarter: 'Q1 24', roi: 26, investment: 125 }
+            ];
+
+            investmentPerformanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: investmentData.map(d => d.quarter),
+                    datasets: [{
+                        label: 'ROI %',
+                        data: investmentData.map(d => d.roi),
+                        borderColor: '#A855F7',
+                        backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                        borderWidth: 3,
+                        yAxisID: 'y'
+                    }, {
+                        label: 'Total Investment (₹Cr)',
+                        data: investmentData.map(d => d.investment),
+                        borderColor: '#EC4899',
+                        backgroundColor: 'rgba(236, 72, 153, 0.1)',
+                        borderWidth: 3,
+                        yAxisID: 'y1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#ffffff' }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        },
+                        y: { 
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            ticks: { color: '#ffffff' },
+                            grid: { color: '#ffffff20' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            ticks: { color: '#ffffff' },
+                            grid: { drawOnChartArea: false, color: '#ffffff20' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Investment form functions
+        function initInvestorForm() {
+            const form = document.getElementById('investorForm');
+            
+            loadFormData();
+            
+            const formInputs = form.querySelectorAll('input, select, textarea');
+            formInputs.forEach(input => {
+                input.addEventListener('input', saveFormData);
+                input.addEventListener('change', saveFormData);
+            });
+            
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                submitProposal();
+            });
+        }
+
+        function saveFormData() {
+            const formData = {
+                investorName: document.getElementById('investorName').value,
+                organization: document.getElementById('organization').value,
+                investmentRange: document.getElementById('investmentRange').value,
+                investmentType: document.getElementById('investmentType').value,
+                requirements: document.getElementById('requirements').value
+            };
+            
+            window.investorFormData = formData;
+        }
+
+        function loadFormData() {
+            if (window.investorFormData) {
+                const formData = window.investorFormData;
+                document.getElementById('investorName').value = formData.investorName || '';
+                document.getElementById('organization').value = formData.organization || '';
+                document.getElementById('investmentRange').value = formData.investmentRange || '';
+                document.getElementById('investmentType').value = formData.investmentType || '';
+                document.getElementById('requirements').value = formData.requirements || '';
+            }
+        }
+
+        function submitProposal() {
+            const formData = {
+                investorName: document.getElementById('investorName').value,
+                organization: document.getElementById('organization').value,
+                investmentRange: document.getElementById('investmentRange').value,
+                investmentType: document.getElementById('investmentType').value,
+                requirements: document.getElementById('requirements').value,
+                timestamp: new Date().toLocaleString()
+            };
+
+            if (!formData.investorName || !formData.organization) {
+                alert('Please fill in at least Investor Name and Organization fields.');
+                return;
+            }
+
+            if (!window.investorProposals) window.investorProposals = [];
+            
+            window.investorProposals.push(formData);
+            
+            document.getElementById('investorForm').reset();
+            window.investorFormData = null;
+            
+            alert('Investment proposal submitted successfully!');
+            
+            loadSavedProposals();
+        }
+
+        function loadSavedProposals() {
+            const proposals = window.investorProposals || [];
+            const proposalsList = document.getElementById('proposalsList');
+            
+            if (proposals.length === 0) {
+                proposalsList.innerHTML = '<p class="text-purple-300/70 text-sm">No proposals submitted yet.</p>';
+                return;
+            }
+            
+            proposalsList.innerHTML = proposals.map((proposal, index) => `
+                <div class="bg-purple-500/10 rounded-lg p-4 border border-purple-500/20">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h5 class="text-purple-300 font-semibold">${proposal.investorName}</h5>
+                            <p class="text-purple-300/70 text-sm">${proposal.organization}</p>
+                        </div>
+                        <button onclick="deleteProposal(${index})" class="text-red-400 hover:text-red-300 text-sm">Delete</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-purple-300/80">
+                        <div>Range: ${proposal.investmentRange || 'Not specified'}</div>
+                        <div>Type: ${proposal.investmentType || 'Not specified'}</div>
+                    </div>
+                    <p class="text-purple-300/70 text-xs mt-2">Submitted: ${proposal.timestamp}</p>
+                    ${proposal.requirements ? `<p class="text-purple-300/60 text-xs mt-1 truncate">${proposal.requirements}</p>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function deleteProposal(index) {
+            if (!window.investorProposals) return;
+            window.investorProposals.splice(index, 1);
+            loadSavedProposals();
+        }
+
+        // Modal functions
+        function showCompanyModal(companyName) {
+            const company = companies.find(c => c.name === companyName);
+            if (!company) return;
+            
+            document.getElementById('modalTitle').textContent = 'Company Details';
+            document.getElementById('modalContent').innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-20 h-20 bg-gradient-to-br ${company.color} rounded-xl flex items-center justify-center text-white font-bold text-lg">
+                            ${company.logo}
+                        </div>
+                        <div>
+                            <h4 class="text-xl font-bold text-white">${company.name}</h4>
+                            <p class="text-cyan-300/70">${company.type}</p>
+                            <p class="text-white/60 text-sm">${company.location} • Est. ${company.established}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <h5 class="text-white font-semibold mb-2">Financial Overview</h5>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-white/60">Annual Revenue:</span>
+                                    <span class="text-white">${company.revenue}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-white/60">Sustainability:</span>
+                                    <span class="text-green-400 font-semibold">${company.sustainability}/10</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-white/60">Employees:</span>
+                                    <span class="text-white">${company.employees}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-white/60">Founded:</span>
+                                    <span class="text-white">${company.established}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h5 class="text-white font-semibold mb-2">Sustainability</h5>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-white/60">ESG Score:</span>
+                                    <span class="text-green-400 font-semibold">${company.sustainability}/10</span>
+                                </div>
+                                <div class="w-full bg-white/20 rounded-full h-2">
+                                    <div class="bg-gradient-to-r from-green-400 to-emerald-500 h-2 rounded-full" style="width: ${company.sustainability * 10}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        // Authentication functions
+        function showLoginModal() {
+            document.getElementById('authModalTitle').textContent = 'Login';
+            document.getElementById('authModalContent').innerHTML = `
+                <form class="space-y-4" onsubmit="handleLogin(event)">
+                    <div class="space-y-2">
+                        <label class="text-white/70 text-sm">Email</label>
+                        <input type="email" required class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none" placeholder="Enter your email">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-white/70 text-sm">Password</label>
+                        <input type="password" required class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none" placeholder="Enter your password">
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-teal-500 text-white rounded-lg font-semibold hover:from-cyan-400 hover:to-teal-400 transition-all duration-300">
+                        Login
+                    </button>
+                </form>
+            `;
+            document.getElementById('authModal').style.display = 'flex';
+        }
+
+        function showRegisterModal() {
+            document.getElementById('authModalTitle').textContent = 'Register';
+            document.getElementById('authModalContent').innerHTML = `
+                <form class="space-y-4" onsubmit="handleRegister(event)">
+                    <div class="space-y-2">
+                        <label class="text-white/70 text-sm">Full Name</label>
+                        <input type="text" required class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none" placeholder="Enter your full name">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-white/70 text-sm">Email</label>
+                        <input type="email" required class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none" placeholder="Enter your email">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-white/70 text-sm">Password</label>
+                        <input type="password" required class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/50 focus:border-cyan-400 focus:outline-none" placeholder="Create a password">
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-teal-500 text-white rounded-lg font-semibold hover:from-cyan-400 hover:to-teal-400 transition-all duration-300">
+                        Register
+                    </button>
+                </form>
+            `;
+            document.getElementById('authModal').style.display = 'flex';
+        }
+
+        function closeAuthModal() {
+            document.getElementById('authModal').style.display = 'none';
+        }
+
+        // User management functions
+        function handleLogin(event) {
+            event.preventDefault();
+            const email = event.target.elements[0].value;
+            const password = event.target.elements[1].value;
+            
+            if (email && password) {
+                const userName = email.split('@')[0];
+                const userData = {
+                    name: userName.charAt(0).toUpperCase() + userName.slice(1),
+                    email: email,
+                    loginTime: new Date().toLocaleString(),
+                    type: 'login'
+                };
+                
+                window.currentUser = userData;
+                updateUserInterface(userData);
+                closeAuthModal();
+                showNotification(`Welcome back, ${userData.name}!`, 'success');
+                refreshPageContent();
+            }
+        }
+
+        function handleRegister(event) {
+            event.preventDefault();
+            const fullName = event.target.elements[0].value;
+            const email = event.target.elements[1].value;
+            const password = event.target.elements[2].value;
+            
+            if (fullName && email && password) {
+                const userData = {
+                    name: fullName,
+                    email: email,
+                    joinDate: new Date().toLocaleString(),
+                    type: 'register'
+                };
+                
+                window.currentUser = userData;
+                updateUserInterface(userData);
+                closeAuthModal();
+                showNotification(`Welcome to Zero Waste, ${userData.name}!`, 'success');
+                refreshPageContent();
+            }
+        }
+
+        function logout() {
+            window.currentUser = null;
+            document.getElementById('authButtons').style.display = 'flex';
+            document.getElementById('userProfile').style.display = 'none';
+            showNotification('You have been logged out successfully', 'info');
+            refreshPageContent();
+        }
+
+        function updateUserInterface(userData) {
+            document.getElementById('authButtons').style.display = 'none';
+            document.getElementById('userProfile').style.display = 'flex';
+            document.getElementById('userName').textContent = userData.name;
+            document.getElementById('userAvatar').textContent = userData.name.charAt(0).toUpperCase();
+            
+            const statusText = userData.type === 'register' ? 'New Member' : 'Active';
+            document.getElementById('userStatus').textContent = statusText;
+        }
+
+        function refreshPageContent() {
+            document.body.style.opacity = '0.7';
+            
+            setTimeout(() => {
+                if (activeTab === 'ai-detection') {
+                    document.getElementById('imagePreview').classList.add('hidden');
+                    document.getElementById('detectionStatus').style.display = 'none';
+                    document.getElementById('analysisResults').style.display = 'none';
+                    
+                    selectedWaste = '';
+                    currentDetectedWaste = '';
+                    
+                    document.querySelectorAll('#wasteSelector button').forEach(btn => {
+                        btn.className = 'p-3 rounded-xl text-center transition-all duration-300 glass bg-white/10 text-white/70 hover:bg-white/20 text-xs';
+                    });
+                }
+                
+                if (activeTab === 'marketplace') switchMarketplaceView('buy');
+                if (activeTab === 'companies') loadCompanies();
+                if (activeTab === 'market-data') loadMarketData();
+                if (activeTab === 'sustainability') loadSustainability();
+                if (activeTab === 'investors') loadInvestmentOpportunities();
+                
+                document.body.style.opacity = '1';
+            }, 300);
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-24 right-6 z-50 p-4 rounded-lg glass border transition-all duration-300 transform translate-x-full`;
+            
+            if (type === 'success') {
+                notification.className += ' bg-green-500/20 border-green-500/30 text-green-300';
+            } else if (type === 'info') {
+                notification.className += ' bg-blue-500/20 border-blue-500/30 text-blue-300';
+            } else if (type === 'error') {
+                notification.className += ' bg-red-500/20 border-red-500/30 text-red-300';
+            }
+            
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <div class="w-2 h-2 rounded-full bg-current animate-pulse"></div>
+                    <span class="font-semibold">${message}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        function checkUserSession() {
+            if (window.currentUser) {
+                updateUserInterface(window.currentUser);
+            }
+        }
+
+        // Initialize everything when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            checkUserSession();
+            initBackgroundAnimation();
+            initWasteSelector();
+            initFileUpload();
+            initInvestorForm();
+            initMarketplaceForms(); // Initialize marketplace forms
+            initLiveMarket();
+            
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.addEventListener('click', function() {
+                    const tabId = this.dataset.tab;
+                    switchTab(tabId);
+                    
+                    if (tabId === 'live-market') {
+                        setTimeout(() => {
+                            updateTradingVolumeChart();
+                        }, 100);
+                    }
+                });
+            });
+            
+            document.getElementById('modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeModal();
+                }
+            });
+
+            document.getElementById('authModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeAuthModal();
+                }
+            });
+
+            initWasteSelector();
+        });
+    </script>
+</body>
+</html>
